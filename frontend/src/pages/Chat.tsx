@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router-dom";
 import {
   cancelAction,
   confirmAction,
@@ -9,7 +7,7 @@ import {
   sendChatMessage,
   ToolStep,
   clearSession,
-} from "@/lib/api";
+} from "../lib/api";
 
 type PendingAction = {
   id: string;
@@ -36,7 +34,7 @@ const WELCOME: Message = {
 };
 
 export default function ChatPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [accountName, setAccountName] = useState<string>("");
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [input, setInput] = useState("");
@@ -48,11 +46,11 @@ export default function ChatPage() {
   useEffect(() => {
     const session = getSession();
     if (!session) {
-      router.replace("/login");
+      navigate("/login", { replace: true });
       return;
     }
     setAccountName(session.account_name);
-  }, [router]);
+  }, [navigate]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -60,7 +58,7 @@ export default function ChatPage() {
 
   function logout() {
     clearSession();
-    router.replace("/login");
+    navigate("/login", { replace: true });
   }
 
   async function handleSend() {
@@ -78,7 +76,7 @@ export default function ChatPage() {
         ...prev,
         { role: "assistant", text: res.reply, steps: res.steps, pendingActions },
       ]);
-    } catch (e) {
+    } catch {
       setError("Something went wrong reaching the assistant. Please try again.");
     } finally {
       setSending(false);

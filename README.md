@@ -17,7 +17,7 @@ dashboard (the brief's "Problem 1").
 
 ```
 backend/    FastAPI app: agent loop, tools, business rules, document search, mock auth
-frontend/   Next.js chat UI + internal insights UI
+frontend/   React (Vite + react-router) chat UI + internal insights UI
 ```
 
 ## Running locally
@@ -38,10 +38,12 @@ exercise the deterministic calculation layer).
 
 ### Frontend
 
+Plain React (Vite + `react-router-dom`), no server-side framework — builds to static files.
+
 ```
 cd frontend
 npm install
-cp .env.local.example .env.local   # points at http://localhost:8000 by default
+cp .env.example .env   # points at http://localhost:8000 by default
 npm run dev
 ```
 
@@ -54,8 +56,11 @@ Open `http://localhost:3000`. The login screen lets you pick a mock customer ide
 - **Backend**: `backend/Dockerfile` builds a standalone image (`uvicorn` on `$PORT`) — deploy to
   Render, Railway, Fly.io, etc. Set `ANTHROPIC_API_KEY`, `SESSION_SECRET`, `STAFF_TOKEN`, and
   `CORS_ORIGINS` (your frontend's origin) as environment variables.
-- **Frontend**: standard Next.js app, deploys as-is to Vercel. Set `NEXT_PUBLIC_API_BASE_URL`
-  to the deployed backend's URL.
+- **Frontend**: `npm run build` produces static files in `frontend/dist/` — deploy to Vercel,
+  Netlify, Cloudflare Pages, or any static host. Since it's a client-side router, the host needs
+  a SPA fallback (serve `index.html` for unknown paths) — Vercel/Netlify do this automatically
+  for a Vite project. Set `VITE_API_BASE_URL` (a build-time env var) to the deployed backend's
+  URL.
 
 ---
 
@@ -223,9 +228,10 @@ trusted, not just one that resolves a lot of tickets.
 
 This project was built with **Claude Code**, used for the full build: reading and structuring
 the assessment brief and data pack, designing the architecture, writing the backend (FastAPI
-app, business rules, retrieval, agent loop, tools) and frontend (Next.js chat UI and insights
-dashboard), writing and running the `pytest` business-rule test suite, and running local
-smoke tests (health check, login, access-control check, insights) against the live backend.
+app, business rules, retrieval, agent loop, tools) and frontend (React/Vite chat UI and
+insights dashboard), writing and running the `pytest` business-rule test suite, and running
+local smoke tests (health check, login, access-control check, insights) against the live
+backend and frontend dev servers.
 
 ## Demo video
 

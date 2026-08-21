@@ -1,11 +1,9 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Account, listAccounts, login } from "@/lib/api";
+import { useNavigate } from "react-router-dom";
+import { Account, listAccounts, login } from "../lib/api";
 
 export default function LoginPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -20,7 +18,7 @@ export default function LoginPage() {
     setLoadingId(accountId);
     try {
       await login(accountId);
-      router.push("/chat");
+      navigate("/chat");
     } catch {
       setError("Login failed.");
     } finally {

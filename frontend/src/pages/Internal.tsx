@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { getInsights } from "@/lib/api";
+import { getInsights } from "../lib/api";
 
 type SlaFlag = {
   ticket_id: string;

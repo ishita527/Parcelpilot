@@ -8,13 +8,12 @@ backend/data/actions_log.jsonl
 
 # Env files with secrets
 backend/.env
+frontend/.env
 frontend/.env.local
 
-# Node / Next.js
+# Node / Vite
 frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/next-env.d.ts
+frontend/dist/
 
 # OS
 .DS_Store
