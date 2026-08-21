@@ -1,0 +1,211 @@
+"""Tool schemas (Anthropic tool-use format) and the dispatch layer.
+
+Access control lives here, not in the system prompt: every function below
+takes the verified `account_id` from the session (see auth.py) and filters
+data server-side. If the model asks for another account's order, the tool
+simply won't return it — no prompt wording can bypass that.
+"""
+from __future__ import annotations
+
+import math
+from datetime import datetime
+from typing import Any
+
+import pandas as pd
+
+from app import actions_store, business_rules, data_store, documents
+from app.config import SNAPSHOT_TIME
+
+TOOLS: list[dict] = [
+    {
+        "name": "search_documents",
+        "description": (
+            "Search ParcelPilot's policies, SOPs, product-ops/known-issues guide, and the "
+            "caller's own signed customer agreement (if any). Returns the most relevant "
+            "sections with source file, status (CURRENT only by default), and heading. "
+            "Always prefer the caller's own contract over general policy when both are "
+            "returned — a contract overrides general policy wherever they conflict."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Natural-language search query."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "query_account_data",
+        "description": (
+            "Look up the caller's own account, orders, or tickets. Always scoped to the "
+            "authenticated customer's account — you cannot fetch another account's data. "
+            "entity='account' returns account info. entity='order' with order_id returns one "
+            "order (only if it belongs to this account). entity='orders' lists all of this "
+            "account's orders. entity='ticket' with ticket_id returns one ticket. "
+            "entity='tickets' lists all of this account's tickets."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string", "enum": ["account", "order", "orders", "ticket", "tickets"]},
+                "order_id": {"type": "string", "description": "Required when entity='order'."},
+                "ticket_id": {"type": "string", "description": "Required when entity='ticket'."},
+            },
+            "required": ["entity"],
+        },
+    },
+    {
+        "name": "calculate_cancellation_or_credit",
+        "description": (
+            "Deterministically compute whether an order can be cancelled (and any fee), or "
+            "whether a failed-pickup service credit applies (and the amount), applying the "
+            "correct contract override or default SOP/policy rule for the order's account. "
+            "Use this instead of doing the arithmetic yourself. Only works on orders "
+            "belonging to the caller's own account."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string"},
+                "calculation": {"type": "string", "enum": ["cancellation", "service_credit"]},
+            },
+            "required": ["order_id", "calculation"],
+        },
+    },
+    {
+        "name": "create_escalation",
+        "description": (
+            "Propose a state-changing action: escalate an issue to the ParcelPilot support "
+            "team, or create a follow-up task. This does NOT execute anything yet — it only "
+            "creates a pending proposal that the customer must explicitly confirm through the "
+            "UI before it takes effect. Use this whenever a request needs human judgment, an "
+            "unsupported exception, or an action outside your own capabilities (e.g. issuing a "
+            "credit above the manager-approval threshold, a P1 outage, a billing-contact "
+            "change, or anything the documents/data don't clearly resolve)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["escalation", "follow_up_task"]},
+                "reason": {"type": "string", "description": "Why this needs human attention."},
+                "proposed_action": {"type": "string", "description": "Exactly what should happen if confirmed."},
+                "order_id": {"type": "string"},
+                "ticket_id": {"type": "string"},
+            },
+            "required": ["kind", "reason", "proposed_action"],
+        },
+    },
+]
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, pd.Timestamp):
+        if pd.isna(value):
+            return None
+        return value.isoformat()
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    if value is pd.NaT:
+        return None
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return value
+
+
+def _clean_record(record: dict) -> dict:
+    return {k: _clean(v) for k, v in record.items()}
+
+
+def dispatch(tool_name: str, tool_input: dict, account_id: str) -> dict:
+    if tool_name == "search_documents":
+        return _search_documents(tool_input, account_id)
+    if tool_name == "query_account_data":
+        return _query_account_data(tool_input, account_id)
+    if tool_name == "calculate_cancellation_or_credit":
+        return _calculate(tool_input, account_id)
+    if tool_name == "create_escalation":
+        return _create_escalation(tool_input, account_id)
+    return {"error": f"Unknown tool '{tool_name}'."}
+
+
+def _search_documents(tool_input: dict, account_id: str) -> dict:
+    results = documents.search_documents(tool_input["query"], allowed_account_ids={account_id})
+    return {"results": results}
+
+
+def _query_account_data(tool_input: dict, account_id: str) -> dict:
+    entity = tool_input["entity"]
+    if entity == "account":
+        return {"account": _clean_record(data_store.get_account(account_id) or {})}
+    if entity == "order":
+        order_id = tool_input.get("order_id")
+        order = data_store.get_order(order_id) if order_id else None
+        if order is None or order["account_id"] != account_id:
+            return {"error": "Order not found for this account."}
+        return {"order": _clean_record(order)}
+    if entity == "orders":
+        return {"orders": [_clean_record(o) for o in data_store.orders_for_account(account_id)]}
+    if entity == "ticket":
+        ticket_id = tool_input.get("ticket_id")
+        ticket = data_store.get_ticket(ticket_id) if ticket_id else None
+        if ticket is None or ticket["account_id"] != account_id:
+            return {"error": "Ticket not found for this account."}
+        return {"ticket": _clean_record(ticket)}
+    if entity == "tickets":
+        return {"tickets": [_clean_record(t) for t in data_store.tickets_for_account(account_id)]}
+    return {"error": f"Unknown entity '{entity}'."}
+
+
+def _calculate(tool_input: dict, account_id: str) -> dict:
+    order_id = tool_input["order_id"]
+    order = data_store.get_order(order_id)
+    if order is None or order["account_id"] != account_id:
+        return {"error": "Order not found for this account."}
+
+    calculation = tool_input["calculation"]
+    if calculation == "cancellation":
+        result = business_rules.cancellation_eligibility(order)
+        return {
+            "can_cancel": result.can_cancel,
+            "fee_inr": result.fee_inr,
+            "reason": result.reason,
+            "source": result.source,
+        }
+    if calculation == "service_credit":
+        result = business_rules.service_credit_eligibility(order)
+        return {
+            "eligible": result.eligible,
+            "credit_inr": result.credit_inr,
+            "reason": result.reason,
+            "source": result.source,
+            "needs_manager_approval": result.needs_manager_approval,
+            "caveats": result.caveats,
+        }
+    return {"error": f"Unknown calculation '{calculation}'."}
+
+
+def _create_escalation(tool_input: dict, account_id: str) -> dict:
+    order_id = tool_input.get("order_id")
+    ticket_id = tool_input.get("ticket_id")
+    if order_id and (data_store.get_order(order_id) or {}).get("account_id") != account_id:
+        return {"error": "Order not found for this account."}
+    if ticket_id and (data_store.get_ticket(ticket_id) or {}).get("account_id") != account_id:
+        return {"error": "Ticket not found for this account."}
+
+    action = actions_store.create_pending(
+        account_id=account_id,
+        kind=tool_input["kind"],
+        reason=tool_input["reason"],
+        proposed_action=tool_input["proposed_action"],
+        order_id=order_id,
+        ticket_id=ticket_id,
+    )
+    return {
+        "pending_action_id": action.id,
+        "status": "pending_confirmation",
+        "message": "This action has NOT been executed. Show the user this proposal and ask them "
+        "to confirm it in the UI before anything happens.",
+    }
