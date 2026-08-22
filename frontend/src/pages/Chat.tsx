@@ -30,7 +30,7 @@ const WELCOME: Message = {
   role: "assistant",
   text:
     "Hi! I'm ParcelPilot's support assistant. Ask me about your orders, shipment " +
-    "cancellations, service credits, or support SLAs — I can only see data for your own account.",
+    "cancellations, service credits, or support SLAs.",
 };
 
 export default function ChatPage() {
