@@ -26,9 +26,7 @@ def chat(body: ChatRequest, account_id: str = Depends(get_current_account_id)):
         convo = _conversations.setdefault(conversation_id, {"account_id": account_id, "messages": []})
         if convo["account_id"] != account_id:
             raise HTTPException(403, "Conversation belongs to a different account.")
-        convo["messages"].append({"role": "user", "content": body.message})
-
-        result = run_agent(account_id, convo["messages"])
+        result = run_agent(account_id, convo["messages"], body.message)
 
     return {
         "conversation_id": conversation_id,

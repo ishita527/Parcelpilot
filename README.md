@@ -29,7 +29,7 @@ cd backend
 python -m venv .venv
 .venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # then fill in ANTHROPIC_API_KEY
+cp .env.example .env          # then fill in GEMINI_API_KEY (from aistudio.google.com)
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -54,7 +54,7 @@ Open `http://localhost:3000`. The login screen lets you pick a mock customer ide
 ### Deploying
 
 - **Backend**: `backend/Dockerfile` builds a standalone image (`uvicorn` on `$PORT`) — deploy to
-  Render, Railway, Fly.io, etc. Set `ANTHROPIC_API_KEY`, `SESSION_SECRET`, `STAFF_TOKEN`, and
+  Render, Railway, Fly.io, etc. Set `GEMINI_API_KEY`, `SESSION_SECRET`, `STAFF_TOKEN`, and
   `CORS_ORIGINS` (your frontend's origin) as environment variables.
 - **Frontend**: `npm run build` produces static files in `frontend/dist/` — deploy to Vercel,
   Netlify, Cloudflare Pages, or any static host. Since it's a client-side router, the host needs
@@ -68,11 +68,16 @@ Open `http://localhost:3000`. The login screen lets you pick a mock customer ide
 
 ### Agent design
 
-The customer chatbot is a single Claude tool-use loop (`backend/app/agent.py`): each turn, the
-model is given the 4 tools below and the conversation so far, and loops (up to 6 iterations)
-calling tools until it produces a final text answer. Conversation state is kept server-side per
-`conversation_id` (in-memory), so the frontend never has to serialize/replay raw Anthropic
-content blocks — it only ever sees plain text + a step summary.
+The customer chatbot is a single Gemini function-calling loop (`backend/app/agent.py`, using
+Google's `google-genai` SDK): each turn, the model is given the 4 tools below and the
+conversation so far, and loops (up to 6 iterations) calling tools until it produces a final text
+answer. Conversation state is kept server-side per `conversation_id` (in-memory), so the
+frontend never has to serialize/replay raw `google.genai.types.Content` objects — it only ever
+sees plain text + a step summary. The agent loop and tool schemas are provider-specific
+(Gemini's function-declaration format differs from e.g. Anthropic's tool-use format), but the
+tool *dispatch* layer (`tools.py`) and everything downstream of it — business rules, data
+access, retrieval — is plain Python with no model-specific assumptions, so swapping models again
+would only touch `agent.py` and the `parameters` schema shape in `tools.py`.
 
 The system prompt encodes the assessment's actual policy content (source precedence order,
 "cite what you used," "don't guess when sources conflict," "check known issues before assuming
@@ -232,6 +237,13 @@ app, business rules, retrieval, agent loop, tools) and frontend (React/Vite chat
 insights dashboard), writing and running the `pytest` business-rule test suite, and running
 local smoke tests (health check, login, access-control check, insights) against the live
 backend and frontend dev servers.
+
+Note this is separate from the *runtime* model choice: the chatbot itself runs on **Google
+Gemini** (`gemini-2.5-flash` by default, via `google-genai`), not Claude — swapped in after
+starting the build, since Google AI Studio currently offers a free API tier while Anthropic's
+API requires a paid balance with no trial credits. Claude Code (the build tool) and Gemini (the
+deployed agent's model) are unrelated choices; only the latter affects what the shipped app
+actually calls at runtime.
 
 ## Demo video
 

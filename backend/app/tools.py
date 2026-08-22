@@ -1,4 +1,4 @@
-"""Tool schemas (Anthropic tool-use format) and the dispatch layer.
+"""Tool schemas (Gemini function-calling format) and the dispatch layer.
 
 Access control lives here, not in the system prompt: every function below
 takes the verified `account_id` from the session (see auth.py) and filters
@@ -26,10 +26,10 @@ TOOLS: list[dict] = [
             "Always prefer the caller's own contract over general policy when both are "
             "returned — a contract overrides general policy wherever they conflict."
         ),
-        "input_schema": {
-            "type": "object",
+        "parameters": {
+            "type": "OBJECT",
             "properties": {
-                "query": {"type": "string", "description": "Natural-language search query."},
+                "query": {"type": "STRING", "description": "Natural-language search query."},
             },
             "required": ["query"],
         },
@@ -44,12 +44,12 @@ TOOLS: list[dict] = [
             "account's orders. entity='ticket' with ticket_id returns one ticket. "
             "entity='tickets' lists all of this account's tickets."
         ),
-        "input_schema": {
-            "type": "object",
+        "parameters": {
+            "type": "OBJECT",
             "properties": {
-                "entity": {"type": "string", "enum": ["account", "order", "orders", "ticket", "tickets"]},
-                "order_id": {"type": "string", "description": "Required when entity='order'."},
-                "ticket_id": {"type": "string", "description": "Required when entity='ticket'."},
+                "entity": {"type": "STRING", "enum": ["account", "order", "orders", "ticket", "tickets"]},
+                "order_id": {"type": "STRING", "description": "Required when entity='order'."},
+                "ticket_id": {"type": "STRING", "description": "Required when entity='ticket'."},
             },
             "required": ["entity"],
         },
@@ -63,11 +63,11 @@ TOOLS: list[dict] = [
             "Use this instead of doing the arithmetic yourself. Only works on orders "
             "belonging to the caller's own account."
         ),
-        "input_schema": {
-            "type": "object",
+        "parameters": {
+            "type": "OBJECT",
             "properties": {
-                "order_id": {"type": "string"},
-                "calculation": {"type": "string", "enum": ["cancellation", "service_credit"]},
+                "order_id": {"type": "STRING"},
+                "calculation": {"type": "STRING", "enum": ["cancellation", "service_credit"]},
             },
             "required": ["order_id", "calculation"],
         },
@@ -83,14 +83,14 @@ TOOLS: list[dict] = [
             "credit above the manager-approval threshold, a P1 outage, a billing-contact "
             "change, or anything the documents/data don't clearly resolve)."
         ),
-        "input_schema": {
-            "type": "object",
+        "parameters": {
+            "type": "OBJECT",
             "properties": {
-                "kind": {"type": "string", "enum": ["escalation", "follow_up_task"]},
-                "reason": {"type": "string", "description": "Why this needs human attention."},
-                "proposed_action": {"type": "string", "description": "Exactly what should happen if confirmed."},
-                "order_id": {"type": "string"},
-                "ticket_id": {"type": "string"},
+                "kind": {"type": "STRING", "enum": ["escalation", "follow_up_task"]},
+                "reason": {"type": "STRING", "description": "Why this needs human attention."},
+                "proposed_action": {"type": "STRING", "description": "Exactly what should happen if confirmed."},
+                "order_id": {"type": "STRING"},
+                "ticket_id": {"type": "STRING"},
             },
             "required": ["kind", "reason", "proposed_action"],
         },

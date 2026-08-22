@@ -1,13 +1,33 @@
-"""The Claude tool-use agent loop for the customer-facing chatbot."""
+"""The Gemini function-calling agent loop for the customer-facing chatbot."""
 from __future__ import annotations
 
-from anthropic import Anthropic
+import json
 
-from app.config import ANTHROPIC_API_KEY, CLAUDE_MODEL, SNAPSHOT_TIME
+from google import genai
+from google.genai import types
+
+from app.config import GEMINI_API_KEY, GEMINI_MODEL, SNAPSHOT_TIME
 from app.data_store import get_account
 from app.tools import TOOLS, dispatch
 
-_client = Anthropic(api_key=ANTHROPIC_API_KEY)
+_client: genai.Client | None = None
+
+
+def _get_client() -> genai.Client:
+    # Lazy singleton: google-genai validates the API key eagerly at
+    # construction time, which would otherwise crash the whole app at
+    # import time if GEMINI_API_KEY isn't set yet (e.g. while only
+    # testing the non-chat endpoints locally).
+    global _client
+    if _client is None:
+        _client = genai.Client(api_key=GEMINI_API_KEY)
+    return _client
+
+
+_TOOL = types.Tool(function_declarations=[
+    types.FunctionDeclaration(name=t["name"], description=t["description"], parameters=t["parameters"])
+    for t in TOOLS
+])
 
 _MAX_TOOL_ITERATIONS = 6
 
@@ -56,51 +76,49 @@ RULES:
 """
 
 
-def run_agent(account_id: str, messages: list[dict]) -> dict:
-    """`messages` is the full conversation history (Anthropic message-param
-    format), already including the new user turn, and is mutated in place
-    with the assistant/tool_result turns produced here. The caller (the
-    router) owns this list per conversation_id so raw content blocks never
-    need to be JSON-serialized to the frontend.
+def run_agent(account_id: str, messages: list, user_text: str) -> dict:
+    """`messages` is the full conversation history as a list of
+    google.genai.types.Content objects, mutated in place with the new user
+    turn and every model/function turn produced here. The caller (the
+    router) owns this list per conversation_id.
     Returns {"reply": str, "steps": [{"tool": str, "label": str, "input": ..., "result": ...}]}
     """
+    messages.append(types.Content(role="user", parts=[types.Part.from_text(text=user_text)]))
+
     steps: list[dict] = []
+    config = types.GenerateContentConfig(
+        system_instruction=_system_prompt(account_id),
+        tools=[_TOOL],
+    )
 
     for _ in range(_MAX_TOOL_ITERATIONS):
-        response = _client.messages.create(
-            model=CLAUDE_MODEL,
-            max_tokens=1500,
-            system=_system_prompt(account_id),
-            tools=TOOLS,
-            messages=messages,
+        response = _get_client().models.generate_content(
+            model=GEMINI_MODEL,
+            contents=messages,
+            config=config,
         )
+        candidate = response.candidates[0]
+        messages.append(candidate.content)
 
-        if response.stop_reason != "tool_use":
-            final_text = "".join(
-                block.text for block in response.content if block.type == "text"
-            )
-            messages.append({"role": "assistant", "content": response.content})
+        function_calls = [p.function_call for p in candidate.content.parts if p.function_call is not None]
+        if not function_calls:
+            final_text = "".join(p.text or "" for p in candidate.content.parts if p.text is not None)
             return {"reply": final_text, "steps": steps}
 
-        messages.append({"role": "assistant", "content": response.content})
-
-        tool_results = []
-        for block in response.content:
-            if block.type != "tool_use":
-                continue
-            result = dispatch(block.name, block.input, account_id)
+        response_parts = []
+        for fc in function_calls:
+            tool_input = dict(fc.args or {})
+            result = _jsonable(dispatch(fc.name, tool_input, account_id))
             steps.append({
-                "tool": block.name,
-                "label": _TOOL_LABELS.get(block.name, block.name),
-                "input": block.input,
+                "tool": fc.name,
+                "label": _TOOL_LABELS.get(fc.name, fc.name),
+                "input": tool_input,
                 "result": result,
             })
-            tool_results.append({
-                "type": "tool_result",
-                "tool_use_id": block.id,
-                "content": _stringify(result),
-            })
-        messages.append({"role": "user", "content": tool_results})
+            response_parts.append(
+                types.Part.from_function_response(name=fc.name, response={"result": result})
+            )
+        messages.append(types.Content(role="user", parts=response_parts))
 
     return {
         "reply": "I wasn't able to finish reasoning through this within my step limit — "
@@ -109,6 +127,8 @@ def run_agent(account_id: str, messages: list[dict]) -> dict:
     }
 
 
-def _stringify(result: dict) -> str:
-    import json
-    return json.dumps(result, default=str)
+def _jsonable(value: dict) -> dict:
+    """Normalize a tool result (which may contain numpy/pandas scalar types)
+    into plain JSON-safe primitives before handing it to the SDK's
+    protobuf Struct encoder."""
+    return json.loads(json.dumps(value, default=str))
