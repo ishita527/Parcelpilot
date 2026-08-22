@@ -131,9 +131,26 @@ def dispatch(tool_name: str, tool_input: dict, account_id: str) -> dict:
     return {"error": f"Unknown tool '{tool_name}'."}
 
 
+_MAX_CHUNK_CHARS = 500
+
+
 def _search_documents(tool_input: dict, account_id: str) -> dict:
-    results = documents.search_documents(tool_input["query"], allowed_account_ids={account_id})
-    return {"results": results}
+    results = documents.search_documents(tool_input["query"], allowed_account_ids={account_id}, top_k=3)
+    # Trim what actually reaches the model: drop fields it doesn't need to
+    # reason (doc_title is redundant with source_file, relevance is a
+    # retrieval-internal score, account_id is already enforced server-side)
+    # and cap each chunk's text, instead of forwarding full chunk objects.
+    trimmed = [
+        {
+            "source_file": r["source_file"],
+            "status": r["status"],
+            "doc_type": r["doc_type"],
+            "heading": r["heading"],
+            "text": r["text"][:_MAX_CHUNK_CHARS],
+        }
+        for r in results
+    ]
+    return {"results": trimmed}
 
 
 def _query_account_data(tool_input: dict, account_id: str) -> dict:
