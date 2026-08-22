@@ -6,8 +6,27 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+
+# Lighter/cheaper models to fall back to (in order) once every API key has
+# hit its rate limit on the primary model — a separate model has its own
+# separate quota bucket, so this buys extra headroom beyond just key
+# rotation, at the cost of answer quality on whichever calls land on it.
+GEMINI_FALLBACK_MODELS = [
+    m.strip()
+    for m in os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest").split(",")
+    if m.strip()
+]
+
+# One or more Gemini API keys, comma-separated (GEMINI_API_KEYS), falling
+# back to a single GEMINI_API_KEY for backwards compatibility. Multiple
+# keys let the agent fall back to the next one when it hits a free-tier
+# rate limit (see agent.py) instead of failing the whole conversation.
+GEMINI_API_KEYS = [
+    k.strip()
+    for k in os.environ.get("GEMINI_API_KEYS", os.environ.get("GEMINI_API_KEY", "")).split(",")
+    if k.strip()
+]
 
 # Mock-session signing secret. Fine to be a plain env var for this assessment;
 # a real deployment would use a proper secrets manager + short-lived tokens.

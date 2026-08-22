@@ -6,22 +6,72 @@ import json
 from google import genai
 from google.genai import types
 
-from app.config import GEMINI_API_KEY, GEMINI_MODEL, SNAPSHOT_TIME
+from app.config import GEMINI_API_KEYS, GEMINI_FALLBACK_MODELS, GEMINI_MODEL, SNAPSHOT_TIME
 from app.data_store import get_account
 from app.tools import TOOLS, dispatch
 
-_client: genai.Client | None = None
+# Preference order: primary model first, then progressively lighter/cheaper
+# fallback models — each model has its own separate quota bucket, so this
+# buys headroom beyond key rotation alone, at the cost of answer quality on
+# whichever calls land on a fallback.
+_MODELS = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACK_MODELS if m != GEMINI_MODEL]
+
+_clients: list[genai.Client | None] = [None] * len(GEMINI_API_KEYS)
+# Sticky cursors, shared across requests/conversations: once a (key, model)
+# combo works, subsequent calls start there instead of re-trying exhausted
+# combos from scratch every time.
+_current_key_index = 0
+_current_model_index = 0
 
 
-def _get_client() -> genai.Client:
-    # Lazy singleton: google-genai validates the API key eagerly at
+def _get_client(index: int) -> genai.Client:
+    # Lazy per-key singleton: google-genai validates the API key eagerly at
     # construction time, which would otherwise crash the whole app at
-    # import time if GEMINI_API_KEY isn't set yet (e.g. while only
-    # testing the non-chat endpoints locally).
-    global _client
-    if _client is None:
-        _client = genai.Client(api_key=GEMINI_API_KEY)
-    return _client
+    # import time if no key were set yet (e.g. while only testing the
+    # non-chat endpoints locally).
+    if _clients[index] is None:
+        _clients[index] = genai.Client(api_key=GEMINI_API_KEYS[index])
+    return _clients[index]
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    text = str(exc)
+    return "RESOURCE_EXHAUSTED" in text or "429" in text
+
+
+def _generate_content(contents: list, config: "types.GenerateContentConfig"):
+    """Calls Gemini, transparently falling back across (model, key) combos
+    on a rate-limit error before giving up — all keys are tried on the
+    preferred model first, and only once every key is exhausted on it does
+    this drop to the next (lighter) fallback model. Conversation state (the
+    `contents` list) is untouched by which model/key ends up serving a given
+    call: switching either mid-conversation, or even mid-turn between
+    successive tool-call round-trips, is invisible to the user — the only
+    externally visible effect is a possible dip in answer quality on calls
+    that land on a fallback model."""
+    global _current_key_index, _current_model_index
+    if not GEMINI_API_KEYS:
+        raise RuntimeError("No GEMINI_API_KEY(S) configured.")
+
+    last_exc: Exception | None = None
+    for model_attempt in range(len(_MODELS)):
+        model_index = (_current_model_index + model_attempt) % len(_MODELS)
+        model_name = _MODELS[model_index]
+        for key_attempt in range(len(GEMINI_API_KEYS)):
+            key_index = (_current_key_index + key_attempt) % len(GEMINI_API_KEYS)
+            try:
+                response = _get_client(key_index).models.generate_content(
+                    model=model_name, contents=contents, config=config
+                )
+                _current_key_index = key_index
+                _current_model_index = model_index
+                return response
+            except Exception as exc:
+                if not _is_rate_limit_error(exc):
+                    raise
+                last_exc = exc
+                continue
+    raise last_exc
 
 
 _TOOL = types.Tool(function_declarations=[
@@ -92,11 +142,7 @@ def run_agent(account_id: str, messages: list, user_text: str) -> dict:
     )
 
     for _ in range(_MAX_TOOL_ITERATIONS):
-        response = _get_client().models.generate_content(
-            model=GEMINI_MODEL,
-            contents=messages,
-            config=config,
-        )
+        response = _generate_content(messages, config)
         candidate = response.candidates[0]
         messages.append(candidate.content)
 
