@@ -76,8 +76,8 @@ export default function ChatPage() {
         ...prev,
         { role: "assistant", text: res.reply, steps: res.steps, pendingActions },
       ]);
-    } catch {
-      setError("Something went wrong reaching the assistant. Please try again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong reaching the assistant. Please try again.");
     } finally {
       setSending(false);
     }
