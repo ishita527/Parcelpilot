@@ -122,7 +122,8 @@ body {
   border: 1px solid var(--warn);
   background: rgba(255, 184, 77, 0.08);
   border-radius: 12px;
-  padding: 16px;
+  padding: 10px 14px;
+  margin-top: 10px;
   max-width: 78%;
   align-self: flex-start;
 }
