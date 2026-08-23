@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-import os
 
 from google import genai
 from google.genai import types
 
 from app.config import GEMINI_API_KEYS, GEMINI_FALLBACK_MODELS, GEMINI_MODEL, SNAPSHOT_TIME
 from app.data_store import get_account
+from app.prompt_store import get_prompt_template
 from app.tools import TOOLS, dispatch
 
 # Preference order: primary model first, then progressively lighter/cheaper
@@ -91,15 +91,11 @@ _TOOL_LABELS = {
 }
 
 
-_PROMPTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
-
-with open(os.path.join(_PROMPTS_DIR, "system_prompt.txt"), encoding="utf-8") as f:
-    _SYSTEM_PROMPT_TEMPLATE = f.read()
-
-
 def _system_prompt(account_id: str) -> str:
     account = get_account(account_id) or {}
-    return _SYSTEM_PROMPT_TEMPLATE.format(
+    # Read fresh every call (not cached at import) so an edit saved through
+    # the Developer Resources UI takes effect on the very next message.
+    return get_prompt_template().format(
         account_id=account_id,
         account_name=account.get("account_name"),
         plan=account.get("plan"),

@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import CORS_ORIGINS
-from app.routers import actions, auth, chat, insights
+from app.routers import actions, auth, chat, insights, prompt
 
 logger = logging.getLogger("parcelpilot")
 
@@ -38,6 +38,7 @@ app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(actions.router)
 app.include_router(insights.router)
+app.include_router(prompt.router)
 
 
 @app.get("/health")

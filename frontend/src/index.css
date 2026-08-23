@@ -185,3 +185,20 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .small { font-size: 13px; color: var(--text-dim); }
 .link-btn { background: none; border: none; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
+
+.prompt-editor {
+  width: 100%;
+  min-height: 520px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.7;
+  letter-spacing: 0.1px;
+  tab-size: 2;
+  resize: vertical;
+}
+.prompt-editor:focus { outline: none; border-color: var(--accent); }

@@ -121,3 +121,32 @@ export async function getInsights(staffToken: string) {
   if (!res.ok) throw new Error("Failed to load insights (check staff token)");
   return res.json();
 }
+
+export async function getPrompt(staffToken: string): Promise<string> {
+  const res = await fetch(`${API_BASE}/internal/prompt`, {
+    headers: { "X-Staff-Token": staffToken },
+  });
+  if (!res.ok) throw new Error("Failed to load the prompt (check staff token)");
+  const data = await res.json();
+  return data.prompt;
+}
+
+export async function savePrompt(staffToken: string, prompt: string): Promise<string> {
+  const res = await fetch(`${API_BASE}/internal/prompt`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "X-Staff-Token": staffToken },
+    body: JSON.stringify({ prompt }),
+  });
+  if (!res.ok) {
+    let message = "Failed to save the prompt.";
+    try {
+      const body = await res.json();
+      message = body.detail || message;
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(message);
+  }
+  const data = await res.json();
+  return data.prompt;
+}
