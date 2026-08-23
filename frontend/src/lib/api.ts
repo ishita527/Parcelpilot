@@ -53,19 +53,43 @@ export async function login(accountId: string) {
   return data;
 }
 
+const CHAT_TIMEOUT_MS = 45_000;
+
 export async function sendChatMessage(message: string, conversationId: string | null): Promise<ChatResponse> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ message, conversation_id: conversationId }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message, conversation_id: conversationId }),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") {
+      throw new Error(
+        "The assistant is taking too long to respond (over 45s) — it may be working through a rate " +
+          "limit. Please try again in a moment."
+      );
+    }
+    throw new Error("Couldn't reach the ParcelPilot API. Is the backend running?");
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Chat request failed: ${body}`);
+    let message = `Request failed (${res.status}).`;
+    try {
+      const body = await res.json();
+      message = body.detail || body.error || message;
+    } catch {
+      // response body wasn't JSON — keep the generic status-based message
+    }
+    throw new Error(message);
   }
   return res.json();
 }
