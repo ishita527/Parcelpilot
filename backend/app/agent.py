@@ -145,6 +145,12 @@ RULES:
   already been picked up, so it can't be cancelled" rather than naming what it's based on.
   Those are our internal reference points, not something a customer needs recited back to
   them; the underlying tool results already keep that detail for internal/audit purposes.
+- Same for severity labels and plan-tier reasoning: never say "P1", "P2", "P3", "critical
+  incident", or "under your plan/agreement" to the customer. Just state the actual
+  commitment plainly — e.g. "this will get an initial response within 15 minutes, any time
+  of day" rather than "for P1 security incidents under your plan, our target is 15 minutes,
+  available 24/7." The severity classification and which plan/contract it came from are
+  internal routing details, not something to explain to the customer.
 """
 
 
