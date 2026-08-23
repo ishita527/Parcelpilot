@@ -198,10 +198,9 @@ than silently either ignored or falsely escalated.
 3. **Streaming responses** — the current chat call is request/response; for longer multi-tool
    answers, streaming the agent's progress (including live tool-use badges) would feel much more
    responsive.
-4. **A real business calendar** — holidays, per-account working hours, not just a fixed
-   Mon–Fri 9–6 assumption.
-5. **Richer, still-deterministic clustering** on the insights dashboard — today it's keyword/known-issue matching; a next step would be lightweight text-similarity clustering of *new* (not-yet-known) recurring complaints, so genuinely novel spikes get caught too, not just ones matching an already-logged known issue.
-6. **An internal chatbot** on top of the same tool layer, for staff to investigate across
+
+4. **Richer, still-deterministic clustering** on the insights dashboard — today it's keyword/known-issue matching; a next step would be lightweight text-similarity clustering of *new* (not-yet-known) recurring complaints, so genuinely novel spikes get caught too, not just ones matching an already-logged known issue.
+5. **An internal chatbot** on top of the same tool layer, for staff to investigate across
    accounts (the brief allows either or both; I scoped to the customer-facing bot plus the
    dashboard, not a second full chatbot).
 
