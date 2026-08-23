@@ -77,8 +77,8 @@ TOOLS: list[dict] = [
         "description": (
             "Propose a state-changing action: escalate an issue to the ParcelPilot support "
             "team, or create a follow-up task. This does NOT execute anything yet — it only "
-            "creates a pending proposal that the customer must explicitly confirm through the "
-            "UI before it takes effect. Use this whenever a request needs human judgment, an "
+            "creates a pending proposal that the customer must explicitly confirm before it "
+            "takes effect. Use this whenever a request needs human judgment, an "
             "unsupported exception, or an action outside your own capabilities (e.g. issuing a "
             "credit above the manager-approval threshold, a P1 outage, a billing-contact "
             "change, or anything the documents/data don't clearly resolve)."
@@ -93,6 +93,24 @@ TOOLS: list[dict] = [
                 "ticket_id": {"type": "STRING"},
             },
             "required": ["kind", "reason", "proposed_action"],
+        },
+    },
+    {
+        "name": "check_action_status",
+        "description": (
+            "Check the current real status (pending / confirmed / cancelled) of a previously "
+            "proposed escalation or follow-up task, by its pending_action_id. Call this whenever "
+            "the customer asks whether something you proposed earlier has actually been done, "
+            "confirmed, or cancelled — the customer may have already confirmed or cancelled it "
+            "since you proposed it, and your own memory of the conversation is NOT a reliable "
+            "source for this; only this tool reflects the real current state."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "pending_action_id": {"type": "STRING"},
+            },
+            "required": ["pending_action_id"],
         },
     },
 ]
@@ -128,6 +146,8 @@ def dispatch(tool_name: str, tool_input: dict, account_id: str) -> dict:
         return _calculate(tool_input, account_id)
     if tool_name == "create_escalation":
         return _create_escalation(tool_input, account_id)
+    if tool_name == "check_action_status":
+        return _check_action_status(tool_input, account_id)
     return {"error": f"Unknown tool '{tool_name}'."}
 
 
@@ -224,5 +244,20 @@ def _create_escalation(tool_input: dict, account_id: str) -> dict:
         "pending_action_id": action.id,
         "status": "pending_confirmation",
         "message": "This action has NOT been executed. Show the user this proposal and ask them "
-        "to confirm it in the UI before anything happens.",
+        "to confirm before anything happens.",
+    }
+
+
+def _check_action_status(tool_input: dict, account_id: str) -> dict:
+    action = actions_store.get(tool_input["pending_action_id"])
+    if action is None or action.account_id != account_id:
+        return {"error": "No such action for this account."}
+    return {
+        "pending_action_id": action.id,
+        "status": action.status,
+        "kind": action.kind,
+        "reason": action.reason,
+        "proposed_action": action.proposed_action,
+        "order_id": action.order_id,
+        "ticket_id": action.ticket_id,
     }

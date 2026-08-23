@@ -86,6 +86,7 @@ _TOOL_LABELS = {
     "query_account_data": "Looked up account data",
     "calculate_cancellation_or_credit": "Ran a policy calculation",
     "create_escalation": "Proposed an action",
+    "check_action_status": "Checked action status",
 }
 
 
@@ -123,8 +124,12 @@ RULES:
   behavior, not a new incident.
 - If the request needs human judgment, an unsupported exception, a credit/action beyond
   what the data and policy clearly support, or is a P1/security matter, use
-  create_escalation to propose next steps, then clearly tell the user you've prepared
-  this and it needs their confirmation in the UI — do not claim it has been done.
+  create_escalation to propose next steps, then clearly tell the user you've prepared this
+  and it still needs their confirmation before anything happens — do not claim it's been done.
+- If the user later asks whether something you proposed earlier was actually done, confirmed,
+  or cancelled, call check_action_status to get the real current state rather than answering
+  from memory — they may have already confirmed or cancelled it since you proposed it, and
+  your own recollection of the conversation will be wrong if so.
 - If sources conflict and you cannot resolve which applies, say so plainly and either
   ask a clarifying question or propose an escalation — never guess.
 - Be concise, and never fabricate order/ticket/account details that tools didn't return.
