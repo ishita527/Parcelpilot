@@ -4,6 +4,7 @@ backend/__pycache__/
 backend/**/__pycache__/
 backend/.pytest_cache/
 backend/data/actions_log.jsonl
+backend/app/prompts/system_prompt.backup.txt
 *.pyc
 
 # Env files with secrets

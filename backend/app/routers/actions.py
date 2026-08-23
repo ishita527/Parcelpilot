@@ -8,6 +8,11 @@ from app.auth import get_current_account_id
 router = APIRouter(prefix="/actions", tags=["actions"])
 
 
+@router.get("")
+def list_actions(account_id: str = Depends(get_current_account_id)):
+    return [asdict(a) for a in actions_store.list_for_account(account_id)]
+
+
 @router.get("/{action_id}")
 def get_action(action_id: str, account_id: str = Depends(get_current_account_id)):
     action = actions_store.get(action_id)

@@ -64,6 +64,11 @@ def get(action_id: str) -> Action | None:
     return _actions.get(action_id)
 
 
+def list_for_account(account_id: str) -> list[Action]:
+    actions = [a for a in _actions.values() if a.account_id == account_id]
+    return sorted(actions, key=lambda a: a.created_at, reverse=True)
+
+
 def confirm(action_id: str, account_id: str) -> Action:
     with _lock:
         action = _actions.get(action_id)

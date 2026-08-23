@@ -114,6 +114,7 @@ export default function ChatPage() {
         <div className="brand">ParcelPilot <span>Support</span></div>
         <div className="topbar-right">
           <span>Signed in as {accountName}</span>
+          <a href="/tickets" style={{ color: "var(--text-dim)" }}>My tickets</a>
           <button onClick={logout}>Switch account</button>
         </div>
       </div>

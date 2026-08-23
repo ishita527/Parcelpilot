@@ -15,6 +15,32 @@ export type ChatResponse = {
   steps: ToolStep[];
 };
 
+export type Ticket = {
+  ticket_id: string;
+  account_id: string;
+  created_at: string;
+  status: string;
+  subject: string;
+  description: string;
+  channel: string;
+  assigned_to: string | null;
+  last_customer_message_at: string | null;
+  historical_resolution: string | null;
+};
+
+export type CustomerAction = {
+  id: string;
+  account_id: string;
+  kind: string;
+  order_id: string | null;
+  ticket_id: string | null;
+  reason: string;
+  proposed_action: string;
+  status: "pending" | "confirmed" | "cancelled";
+  created_at: number;
+  confirmed_at: number | null;
+};
+
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem("pp_token");
@@ -111,6 +137,24 @@ export async function cancelAction(actionId: string) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to cancel action");
+  return res.json();
+}
+
+export async function getMyTickets(): Promise<Ticket[]> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/account/tickets`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to load tickets.");
+  return res.json();
+}
+
+export async function getMyActions(): Promise<CustomerAction[]> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/actions`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to load requests.");
   return res.json();
 }
 

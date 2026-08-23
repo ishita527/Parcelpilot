@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import CORS_ORIGINS
-from app.routers import actions, auth, chat, insights, prompt
+from app.routers import account, actions, auth, chat, insights, prompt
 
 logger = logging.getLogger("parcelpilot")
 
@@ -35,6 +35,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(auth.router)
+app.include_router(account.router)
 app.include_router(chat.router)
 app.include_router(actions.router)
 app.include_router(insights.router)
