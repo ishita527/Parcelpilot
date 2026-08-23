@@ -1,0 +1,10 @@
+chunk_id: 01_Support_Policy_v3_CURRENT.pdf#0
+source_file: 01_Support_Policy_v3_CURRENT.pdf
+doc_title: ParcelPilot Support Policy v3
+status: CURRENT
+doc_type: support_policy
+account_id: None
+heading: Overview
+char_count: 109
+---
+ParcelPilot  Support  Policy  v3 Status:  CURRENT  Effective:  1  May  2026  Supersedes:  Support  Policy  v2

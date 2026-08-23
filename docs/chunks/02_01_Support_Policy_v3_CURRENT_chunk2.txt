@@ -1,0 +1,10 @@
+chunk_id: 01_Support_Policy_v3_CURRENT.pdf#2
+source_file: 01_Support_Policy_v3_CURRENT.pdf
+doc_title: ParcelPilot Support Policy v3
+status: CURRENT
+doc_type: support_policy
+account_id: None
+heading: 2.  Severity  definitions
+char_count: 527
+---
+●  P1  -  Critical:  Complete  production  outage  preventing  all  shipment  creation  for  a  customer,  confirmed  security incident or suspected credential exposure, or another event causing immediate material business risk with no workaround. ●  P2  -  High:  Major  feature  unavailable  or  materially  degraded  for  a  customer,  but  core  operations  remain possible or a workaround exists. ●  P3  -  Normal:  Minor  defect,  how-to  question,  configuration  request,  or  issue  with  limited  operational  impact.

@@ -1,0 +1,10 @@
+chunk_id: 03_Cancellation_and_Service_Credit_SOP_v4.pdf#0
+source_file: 03_Cancellation_and_Service_Credit_SOP_v4.pdf
+doc_title: ParcelPilot Cancellation & Service Credit SOP v4
+status: CURRENT
+doc_type: sop
+account_id: None
+heading: Overview
+char_count: 99
+---
+ParcelPilot  Cancellation  &  Service  Credit  SOP  v4 Status:  CURRENT  Effective:  15  June  2026

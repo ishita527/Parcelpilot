@@ -1,0 +1,10 @@
+chunk_id: 01_Support_Policy_v3_CURRENT.pdf#1
+source_file: 01_Support_Policy_v3_CURRENT.pdf
+doc_title: ParcelPilot Support Policy v3
+status: CURRENT
+doc_type: support_policy
+account_id: None
+heading: 1.  Scope  and  source  precedence
+char_count: 367
+---
+This  policy  defines  default  support  severity  and  response  targets.  A  signed  customer  agreement  may  override  these defaults. When sources conflict, use the signed customer agreement first, then the current support policy, then current product documentation. Historical tickets and internal notes are context only and may contain incorrect past guidance.

@@ -1,0 +1,10 @@
+chunk_id: 03_Cancellation_and_Service_Credit_SOP_v4.pdf#2
+source_file: 03_Cancellation_and_Service_Credit_SOP_v4.pdf
+doc_title: ParcelPilot Cancellation & Service Credit SOP v4
+status: CURRENT
+doc_type: sop
+account_id: None
+heading: 2.  Failed-pickup  service  credits
+char_count: 413
+---
+Under  the  default  policy,  a  customer  is  eligible  for  a  service  credit  when  the  pickup  is  more  than  2  hours  past  the  end of the scheduled pickup window, the carrier is at fault, and there is no customer-caused issue. The default credit is the lower of INR 500 or 10% of the shipment fee. A  signed  customer  agreement  may  replace  the  default  delay  threshold,  credit  amount,  or  cap.

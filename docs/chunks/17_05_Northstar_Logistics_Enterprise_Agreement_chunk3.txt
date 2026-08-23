@@ -1,0 +1,10 @@
+chunk_id: 05_Northstar_Logistics_Enterprise_Agreement.pdf#3
+source_file: 05_Northstar_Logistics_Enterprise_Agreement.pdf
+doc_title: ParcelPilot - Northstar Logistics Enterprise Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-001
+heading: 3.  Service  credits
+char_count: 165
+---
+Monthly  aggregate  service  credits  are  capped  at  INR  5,000.  Unless  this  agreement  states  otherwise,  the  current ParcelPilot service-credit SOP applies.

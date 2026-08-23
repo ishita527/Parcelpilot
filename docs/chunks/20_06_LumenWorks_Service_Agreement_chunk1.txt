@@ -1,0 +1,10 @@
+chunk_id: 06_LumenWorks_Service_Agreement.pdf#1
+source_file: 06_LumenWorks_Service_Agreement.pdf
+doc_title: ParcelPilot - LumenWorks Service Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-002
+heading: 1.  Support  terms
+char_count: 134
+---
+●  P1:  2  business  hours  ●  P2:  4  business  hours  ●  P3:  2  business  days  ●  No  weekend  or  after-hours  support  coverage.

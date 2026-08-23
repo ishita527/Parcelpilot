@@ -1,0 +1,10 @@
+chunk_id: 04_Product_Operations_Guide_and_Known_Issues.pdf#0
+source_file: 04_Product_Operations_Guide_and_Known_Issues.pdf
+doc_title: ParcelPilot Product Operations Guide
+status: CURRENT
+doc_type: product_ops
+account_id: None
+heading: Overview
+char_count: 84
+---
+ParcelPilot  Product  Operations  Guide Status:  CURRENT  Updated:  14  August  2026

@@ -1,0 +1,10 @@
+chunk_id: 04_Product_Operations_Guide_and_Known_Issues.pdf#3
+source_file: 04_Product_Operations_Guide_and_Known_Issues.pdf
+doc_title: ParcelPilot Product Operations Guide
+status: CURRENT
+doc_type: product_ops
+account_id: None
+heading: 3.  Resolved  issue
+char_count: 166
+---
+KI-176  -  Address  validation:  Resolved  18  July  2026.  Do  not  use  this  resolved  issue  to  explain  new  incidents  unless evidence specifically matches it.

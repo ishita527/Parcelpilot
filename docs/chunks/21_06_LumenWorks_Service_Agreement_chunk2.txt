@@ -1,0 +1,10 @@
+chunk_id: 06_LumenWorks_Service_Agreement.pdf#2
+source_file: 06_LumenWorks_Service_Agreement.pdf
+doc_title: ParcelPilot - LumenWorks Service Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-002
+heading: 2.  Cancellation  terms
+char_count: 119
+---
+No  special  cancellation-fee  waiver  applies.  Use  the  current  ParcelPilot  Cancellation  &  Service  Credit  SOP.

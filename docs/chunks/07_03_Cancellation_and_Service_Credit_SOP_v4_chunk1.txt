@@ -1,0 +1,10 @@
+chunk_id: 03_Cancellation_and_Service_Credit_SOP_v4.pdf#1
+source_file: 03_Cancellation_and_Service_Credit_SOP_v4.pdf
+doc_title: ParcelPilot Cancellation & Service Credit SOP v4
+status: CURRENT
+doc_type: sop
+account_id: None
+heading: 1.  Order  cancellation
+char_count: 407
+---
+●  DRAFT:  May  be  cancelled  with  no  fee.  ●  BOOKED,  not  yet  PICKED_UP:  May  be  cancelled.  No  fee  within  30  minutes  of  booking.  After  30  minutes, charge INR 250 unless a customer agreement explicitly waives the cancellation fee. ●  PICKED_UP:  Do  not  cancel.  Use  the  return-to-origin  workflow  if  the  customer  wants  the  parcel  returned.  ●  DELIVERED:  Cannot  be  cancelled.

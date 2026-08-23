@@ -118,7 +118,7 @@ export default function InternalPage() {
               className={tab === "insights" ? "primary" : ""}
               onClick={() => setTab("insights")}
             >
-              Proactive Issue Detection
+              Internal issue detection
             </button>
             <button
               className={tab === "developer" ? "primary" : ""}
@@ -130,12 +130,7 @@ export default function InternalPage() {
 
           {tab === "insights" ? (
             <>
-              <h2 style={{ marginTop: 0 }}>Proactive Issue Detection</h2>
-              <p className="small">
-                Internal, staff-only view. Rule-based (not LLM-generated) so every flag below is
-                reproducible and traceable to the underlying policy/SLA logic — see the Architecture
-                Note for why detection stays deterministic here.
-              </p>
+              <h2 style={{ marginTop: 0 }}>Internal issue detection</h2>
             </>
           ) : (
             <>

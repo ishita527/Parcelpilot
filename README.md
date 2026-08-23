@@ -1,8 +1,5 @@
 # ParcelPilot Support Chatbot
 
-A customer-facing AI support chatbot for ParcelPilot (a B2B logistics platform), built for the
-Customer support chatbot demo, plus an internal **Proactive Issue Detection**
-dashboard (the brief's "Problem 1").
 
 - **Customer chatbot** — a logged-in customer asks natural-language questions about their
   account, orders, tickets, cancellations, service credits, and support SLAs. The agent

@@ -1,0 +1,10 @@
+chunk_id: 04_Product_Operations_Guide_and_Known_Issues.pdf#1
+source_file: 04_Product_Operations_Guide_and_Known_Issues.pdf
+doc_title: ParcelPilot Product Operations Guide
+status: CURRENT
+doc_type: product_ops
+account_id: None
+heading: 1.  Plan  capabilities
+char_count: 348
+---
+●  Bulk  Upload:  Available  on  Growth  and  Enterprise.  Supported  file  size  is  up  to  5,000  rows  per  CSV.  ●  Standard:  Bulk  Upload  is  not  included.  ●  Shipment  status:  BOOKED  means  the  shipment  is  created  but  ParcelPilot  has  not  yet  received  a  pickup confirmation. PICKED_UP means carrier pickup has been confirmed.

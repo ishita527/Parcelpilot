@@ -1,0 +1,10 @@
+chunk_id: 01_Support_Policy_v3_CURRENT.pdf#4
+source_file: 01_Support_Policy_v3_CURRENT.pdf
+doc_title: ParcelPilot Support Policy v3
+status: CURRENT
+doc_type: support_policy
+account_id: None
+heading: 4.  Escalation
+char_count: 202
+---
+P1  incidents  should  be  escalated  immediately.  If  a  response  target  is  already  breached,  the  agent  should  clearly state the breach and recommend escalation rather than hiding uncertainty.

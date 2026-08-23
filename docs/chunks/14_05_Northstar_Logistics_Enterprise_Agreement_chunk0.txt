@@ -1,0 +1,10 @@
+chunk_id: 05_Northstar_Logistics_Enterprise_Agreement.pdf#0
+source_file: 05_Northstar_Logistics_Enterprise_Agreement.pdf
+doc_title: ParcelPilot - Northstar Logistics Enterprise Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-001
+heading: Overview
+char_count: 176
+---
+ParcelPilot  -  Northstar  Logistics  Enterprise Agreement Account:  ACCT-001  Customer:  Northstar  Logistics  Term:  1  January  2026  to  31  December  2026  Status:  ACTIVE

@@ -1,0 +1,10 @@
+chunk_id: 06_LumenWorks_Service_Agreement.pdf#3
+source_file: 06_LumenWorks_Service_Agreement.pdf
+doc_title: ParcelPilot - LumenWorks Service Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-002
+heading: 3.  Failed-pickup  credits
+char_count: 305
+---
+If  a  pickup  is  more  than  4  hours  past  the  end  of  the  scheduled  pickup  window,  the  carrier  is  at  fault,  and  the  customer is not at fault, LumenWorks receives a fixed INR 300 service credit. This clause replaces the default failed-pickup credit amount and timing threshold in the SOP.

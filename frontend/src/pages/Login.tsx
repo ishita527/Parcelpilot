@@ -56,7 +56,7 @@ export default function LoginPage() {
           </div>
           <p className="small" style={{ marginTop: 20 }}>
             Looking for the internal operations view?{" "}
-            <a href="/internal" style={{ color: "var(--accent)" }}>Go to Proactive Issue Detection</a>
+            <a href="/internal" style={{ color: "var(--accent)" }}>Go to Internal issue detection</a>
           </p>
         </div>
       </div>

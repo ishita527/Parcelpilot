@@ -1,0 +1,10 @@
+chunk_id: 03_Cancellation_and_Service_Credit_SOP_v4.pdf#3
+source_file: 03_Cancellation_and_Service_Credit_SOP_v4.pdf
+doc_title: ParcelPilot Cancellation & Service Credit SOP v4
+status: CURRENT
+doc_type: sop
+account_id: None
+heading: 3.  Approval  and  uncertainty
+char_count: 298
+---
+●  Any  individual  credit  above  INR  1,000  requires  manager  approval.  ●  Do  not  promise  a  credit  when  carrier  fault,  pickup  timing,  or  customer  fault  is  unknown.  ●  When  data  conflicts,  identify  the  conflict  and  request  verification  before  a  state-changing  action.

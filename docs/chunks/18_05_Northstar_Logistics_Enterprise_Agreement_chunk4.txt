@@ -1,0 +1,10 @@
+chunk_id: 05_Northstar_Logistics_Enterprise_Agreement.pdf#4
+source_file: 05_Northstar_Logistics_Enterprise_Agreement.pdf
+doc_title: ParcelPilot - Northstar Logistics Enterprise Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-001
+heading: 4.  Account  contact
+char_count: 30
+---
+Dedicated  CSM:  Priya  Mehta.

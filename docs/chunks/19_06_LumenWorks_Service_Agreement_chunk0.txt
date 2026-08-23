@@ -1,0 +1,10 @@
+chunk_id: 06_LumenWorks_Service_Agreement.pdf#0
+source_file: 06_LumenWorks_Service_Agreement.pdf
+doc_title: ParcelPilot - LumenWorks Service Agreement
+status: CURRENT
+doc_type: contract
+account_id: ACCT-002
+heading: Overview
+char_count: 167
+---
+ParcelPilot  -  LumenWorks  Service  Agreement Account:  ACCT-002  Customer:  LumenWorks  Plan:  Growth  Term:  1  March  2026  to  28  February  2027  Status:  ACTIVE
