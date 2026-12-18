@@ -28,7 +28,14 @@ GEMINI_API_KEYS = [
     if k.strip()
 ]
 
-# Mock-session signing secret. Fine to be a plain env var for this assessment;
+# Time limits (seconds). The SDK has no default request timeout, so without
+# these one stalled Gemini call would hang the chat request indefinitely.
+# No new call starts after the total, and it stays below the frontend's 60s
+# CHAT_TIMEOUT_MS even if the last call uses its full timeout.
+GEMINI_CALL_TIMEOUT = float(os.environ.get("GEMINI_CALL_TIMEOUT", "15"))
+CHAT_TOTAL_TIMEOUT = float(os.environ.get("CHAT_TOTAL_TIMEOUT", "40"))
+
+# Mock-session signing secret. Fine to be a plain env var for this demo;
 # a real deployment would use a proper secrets manager + short-lived tokens.
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "dev-secret-change-me")
 STAFF_TOKEN = os.environ.get("STAFF_TOKEN", "internal-staff-demo-token")

@@ -76,7 +76,7 @@ tool *dispatch* layer (`tools.py`) and everything downstream of it — business 
 access, retrieval — is plain Python with no model-specific assumptions, so swapping models again
 would only touch `agent.py` and the `parameters` schema shape in `tools.py`.
 
-The system prompt encodes the assessment's actual policy content (source precedence order,
+The system prompt encodes the actual policy content (source precedence order,
 "cite what you used," "don't guess when sources conflict," "check known issues before assuming
 something is broken," "propose, don't execute") rather than leaving these as vague instructions
 the model has to infer — but load-bearing *decisions* (fees, credits, severity, SLA targets) are
@@ -117,8 +117,8 @@ way to skip this step even if instructed to.
   deliberate trade-off, not an oversight. Each chunk carries `status` (CURRENT/DEPRECATED),
   `doc_type`, and, for contracts, the owning `account_id`.
 - The deprecated Support Policy v2 is **excluded from normal retrieval by default** (a
-  dedicated `search_including_deprecated` function exists but isn't wired to a tool, since the
-  assessment's docs don't call for showing deprecated content to customers).
+  dedicated `search_including_deprecated` function exists but isn't wired to a tool, since
+  customers shouldn't be shown deprecated content).
 - Contract chunks are filtered to the caller's own `account_id` at search time — a customer
   chatbot session for LumenWorks will never even retrieve Northstar's contract text.
 - **Structured data**: the workbook is loaded once into pandas DataFrames
@@ -160,22 +160,17 @@ over inventing an answer.
 | Contract terms hardcoded as structured overrides rather than parsed live | Only 2 contracts exist in the pack; these are load-bearing numbers (fees, credits, SLA minutes) that must be exactly right, not left to LLM text extraction on every call. |
 | Simplified business-hours calendar (Mon–Fri 09:00–18:00 IST, no holidays) | The SLA targets reference "business hours/days" without defining a calendar; a reasonable fixed assumption, documented rather than silently guessed. |
 | In-memory conversation + actions store (JSON-lines log for durability) | Appropriate for a single-instance demo; a production deployment would use a real database and would need this to survive restarts/scale horizontally. |
-| Mock auth via a signed-but-passwordless session token | The brief explicitly allows mocking authentication; the token's *integrity* (HMAC signature, tamper-evident) is real, only the identity-proofing step is mocked. |
-| Internal dashboard is deterministic/rule-based, not LLM-generated | Reliability requirement from the brief itself ("a confidently incorrect answer... would quickly reduce adoption") — pattern detection that could hallucinate a false spike is worse than no detection. |
+| Mock auth via a signed-but-passwordless session token | This is a demo, so login is mocked; the token's *integrity* (HMAC signature, tamper-evident) is real, only the identity-proofing step is mocked. |
+| Internal dashboard is deterministic/rule-based, not LLM-generated | Reliability: pattern detection that could hallucinate a false spike is worse than no detection. |
 
 ---
 
 ## Product Note
 
-### Which additional problem I addressed
+### Why an internal dashboard
 
-**Problem 1 (Proactive Issue Detection)**, via the `/internal` dashboard. I chose this over a
-deeper Problem 2 build-out because Problem 2 (trust/reliability) is already load-bearing in the
-*minimum requirements* — the brief explicitly asks the required chatbot to handle source
-precedence, conflicts, and uncertainty — so the trust work is already threaded through
-`business_rules.py`, the retrieval scoping, and the escalation-first system prompt described
-above. Problem 1 is genuinely new surface area (an internal, cross-account, aggregate view) that
-better demonstrates a second capability rather than restating the same one.
+The chatbot only ever sees one customer at a time. The `/internal` dashboard adds the view
+support staff need: SLA risk and recurring issues across every account.
 
 The dashboard currently flags: open tickets breached or within an hour of their SLA deadline
 (using the same account/contract-aware SLA logic as the chatbot); tickets with
@@ -201,13 +196,12 @@ than silently either ignored or falsely escalated.
 
 4. **Richer, still-deterministic clustering** on the insights dashboard — today it's keyword/known-issue matching; a next step would be lightweight text-similarity clustering of *new* (not-yet-known) recurring complaints, so genuinely novel spikes get caught too, not just ones matching an already-logged known issue.
 5. **An internal chatbot** on top of the same tool layer, for staff to investigate across
-   accounts (the brief allows either or both; I scoped to the customer-facing bot plus the
-   dashboard, not a second full chatbot).
+   accounts.
 
 ### What I intentionally left out
 
-- An internal support/operations *chatbot* (as opposed to the dashboard) — out of scope for
-  this submission's time budget; the tool layer and business rules are already reusable for one.
+- An internal support/operations *chatbot* (as opposed to the dashboard) — out of scope
+  for now; the tool layer and business rules are already reusable for one.
 - Real payment/credit issuance — the system computes eligibility and amount and can escalate for
   a human to actually issue it; it never moves money.
 - Persisted, cross-restart conversation history — conversations live in backend memory for the
@@ -220,28 +214,12 @@ than silently either ignored or falsely escalated.
 tracked against a secondary guardrail (customer-reported "this answer was wrong" rate on
 resolved sessions, once feedback capture exists). Resolution rate alone can be gamed by an agent
 that confidently answers everything; pairing it with an accuracy/complaint signal keeps the
-metric honest to the brief's actual concern — an agent that resolves a lot of tickets *and* is
+metric honest to the real goal: an agent that resolves a lot of tickets *and* is
 trusted, not just one that resolves a lot of tickets.
 
 ---
 
-## AI Tool Usage
+## Tools used
 
-This project was built with **Claude Code**, used for the full build: reading and structuring
-the assessment brief and data pack, designing the architecture, writing the backend (FastAPI
-app, business rules, retrieval, agent loop, tools) and frontend (React/Vite chat UI and
-insights dashboard), writing and running the `pytest` business-rule test suite, and running
-local smoke tests (health check, login, access-control check, insights) against the live
-backend and frontend dev servers.
-
-Note this is separate from the *runtime* model choice: the chatbot itself runs on **Google
-Gemini** (`gemini-2.5-flash` by default, via `google-genai`), not Claude — swapped in after
-starting the build, since Google AI Studio currently offers a free API tier while Anthropic's
-API requires a paid balance with no trial credits. Claude Code (the build tool) and Gemini (the
-deployed agent's model) are unrelated choices; only the latter affects what the shipped app
-actually calls at runtime.
-
-## Demo video
-
-Not included in this automated build — see the submission requirements for what to cover
-(architecture, live demo, key decisions) when recording it.
+Built with the help of Claude Code. The chatbot itself runs on Google Gemini
+(`gemini-3.6-flash` by default, via `google-genai`).

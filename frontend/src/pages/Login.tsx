@@ -2,25 +2,35 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Account, listAccounts, login } from "../lib/api";
 
+// Built in so the page is usable straight away, even while the API is waking up.
+// Keep in sync with the accounts sheet in backend/data/ParcelPilot_Data.xlsx.
+const DEMO_ACCOUNTS: Account[] = [
+  { account_id: "ACCT-001", account_name: "Northstar Logistics", plan: "Enterprise" },
+  { account_id: "ACCT-002", account_name: "LumenWorks", plan: "Growth" },
+  { account_id: "ACCT-003", account_name: "Beacon Retail", plan: "Standard" },
+  { account_id: "ACCT-004", account_name: "Axis Labs", plan: "Enterprise" },
+];
+
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>(DEMO_ACCOUNTS);
   const [error, setError] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   useEffect(() => {
-    listAccounts()
-      .then(setAccounts)
-      .catch(() => setError("Couldn't reach the ParcelPilot API. Is the backend running?"));
+    // Refreshes the list and wakes the API early. A failure here is fine: the
+    // built-in list still works, and login reports its own errors.
+    listAccounts().then(setAccounts).catch(() => {});
   }, []);
 
   async function handleLogin(accountId: string) {
+    setError(null);
     setLoadingId(accountId);
     try {
       await login(accountId);
       navigate("/chat");
     } catch {
-      setError("Login failed.");
+      setError("Couldn't sign in. The demo server may be restarting, so please try again in a minute.");
     } finally {
       setLoadingId(null);
     }
@@ -35,12 +45,17 @@ export default function LoginPage() {
         <div className="card">
           <h2 style={{ marginTop: 0 }}>Mock customer login</h2>
           <p className="small">
-            This assessment mocks authentication — pick which customer account you&apos;re
+            This demo mocks authentication — pick which customer account you&apos;re
             signed in as. The session token issued after picking is what actually scopes every
             chatbot tool call to this account; the picker itself is just a stand-in for a real
             login flow.
           </p>
           {error && <p style={{ color: "var(--danger)" }}>{error}</p>}
+          {loadingId && (
+            <p className="small" role="status">
+              Signing in. This can take up to a minute if the demo server has been idle.
+            </p>
+          )}
           <div className="account-grid">
             {accounts.map((a) => (
               <button

@@ -7,7 +7,7 @@ Deprecated policy v2 is never referenced here.
 
 Contract terms for the two customers that have a signed agreement in the
 pack (Northstar, LumenWorks) are encoded directly as structured overrides.
-This is a deliberate simplification for the assessment's fixed, small data
+This is a deliberate simplification for the demo's fixed, small data
 pack (see architecture note) rather than parsing contract PDFs at query
 time for numbers that drive money/SLA decisions.
 """

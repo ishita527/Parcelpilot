@@ -1,7 +1,7 @@
 """Loads and indexes the 6 supplied PDFs for retrieval.
 
 The corpus is tiny (6 short documents), so a full vector-DB dependency
-would be overkill for this assessment. Instead we chunk each document by
+would be overkill for this demo. Instead we chunk each document by
 heading/section, build a manual TF-IDF representation over the chunks, and
 rank with cosine similarity — all in-memory, no external services, fast to
 deploy. See the architecture note for the trade-off.

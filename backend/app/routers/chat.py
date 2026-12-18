@@ -2,18 +2,21 @@ import logging
 import threading
 import uuid
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.agent import run_agent
+from app.agent import AgentTimeout, run_agent
 from app.auth import get_current_account_id
 
 logger = logging.getLogger("parcelpilot")
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
+# Guards the dict only. The agent runs under a per-conversation lock, so one
+# slow conversation can't block everyone else's.
 _lock = threading.Lock()
-# conversation_id -> {"account_id": str, "messages": list}
+# conversation_id -> {"account_id": str, "messages": list, "lock": Lock}
 _conversations: dict[str, dict] = {}
 
 
@@ -24,21 +27,28 @@ class ChatRequest(BaseModel):
 
 @router.post("")
 def chat(body: ChatRequest, account_id: str = Depends(get_current_account_id)):
+    conversation_id = body.conversation_id or str(uuid.uuid4())
     with _lock:
-        conversation_id = body.conversation_id or str(uuid.uuid4())
-        convo = _conversations.setdefault(conversation_id, {"account_id": account_id, "messages": []})
-        if convo["account_id"] != account_id:
-            raise HTTPException(403, "Conversation belongs to a different account.")
+        convo = _conversations.setdefault(
+            conversation_id, {"account_id": account_id, "messages": [], "lock": threading.Lock()}
+        )
+    if convo["account_id"] != account_id:
+        raise HTTPException(403, "Conversation belongs to a different account.")
+    if not convo["lock"].acquire(blocking=False):
+        raise HTTPException(409, "Still working on your previous message. Please wait a moment.")
+    try:
+        messages = convo["messages"]
+        history_length = len(messages)
         try:
-            result = run_agent(account_id, convo["messages"], body.message)
+            result = run_agent(account_id, messages, body.message)
         except Exception as exc:
-            # Raise as an HTTPException (not a bare exception) so this response
-            # flows through FastAPI's normal exception-handling middleware —
-            # which sits INSIDE CORSMiddleware — instead of Starlette's
-            # ServerErrorMiddleware, which sits outside it and would otherwise
-            # silently drop CORS headers and surface as a confusing "CORS
-            # error" in the browser instead of the real cause.
+            # Drop the half-finished turn so a retry starts from clean history.
+            del messages[history_length:]
+            # Raise as an HTTPException so the response goes through
+            # CORSMiddleware. A bare exception would lose its CORS headers.
             logger.exception("Agent call failed")
+            if isinstance(exc, (AgentTimeout, httpx.TimeoutException)):
+                raise HTTPException(504, "The assistant took too long to answer. Please try again.") from exc
             if "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc):
                 raise HTTPException(
                     503,
@@ -46,6 +56,8 @@ def chat(body: ChatRequest, account_id: str = Depends(get_current_account_id)):
                     "a bit and try again.",
                 ) from exc
             raise HTTPException(502, "The assistant hit an unexpected error. Please try again.") from exc
+    finally:
+        convo["lock"].release()
 
     return {
         "conversation_id": conversation_id,

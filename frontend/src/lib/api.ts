@@ -79,7 +79,7 @@ export async function login(accountId: string) {
   return data;
 }
 
-const CHAT_TIMEOUT_MS = 45_000;
+const CHAT_TIMEOUT_MS = 60_000;
 
 export async function sendChatMessage(message: string, conversationId: string | null): Promise<ChatResponse> {
   const token = getToken();
@@ -99,7 +99,7 @@ export async function sendChatMessage(message: string, conversationId: string | 
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") {
       throw new Error(
-        "The assistant is taking too long to respond (over 45s) — it may be working through a rate " +
+        "The assistant is taking too long to respond (over 60s) — it may be working through a rate " +
           "limit. Please try again in a moment."
       );
     }

@@ -9,7 +9,7 @@ import pandas as pd
 
 from app.config import DATA_DIR, IST
 
-_XLSX_PATH = os.path.join(DATA_DIR, "ParcelPilot_Assessment_Data.xlsx")
+_XLSX_PATH = os.path.join(DATA_DIR, "ParcelPilot_Data.xlsx")
 
 _DATETIME_COLUMNS = {
     "orders": [

@@ -2,14 +2,31 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
 
+import httpx
 from google import genai
 from google.genai import types
 
-from app.config import GEMINI_API_KEYS, GEMINI_FALLBACK_MODELS, GEMINI_MODEL, SNAPSHOT_TIME
+from app.config import (
+    CHAT_TOTAL_TIMEOUT,
+    GEMINI_API_KEYS,
+    GEMINI_CALL_TIMEOUT,
+    GEMINI_FALLBACK_MODELS,
+    GEMINI_MODEL,
+    SNAPSHOT_TIME,
+)
 from app.data_store import get_account
 from app.prompt_store import get_prompt_template
 from app.tools import TOOLS, dispatch
+
+logger = logging.getLogger("parcelpilot")
+
+
+class AgentTimeout(Exception):
+    """The whole chat turn ran past CHAT_TOTAL_TIMEOUT."""
+
 
 # Preference order: primary model first, then progressively lighter/cheaper
 # fallback models — each model has its own separate quota bucket, so this
@@ -31,7 +48,10 @@ def _get_client(index: int) -> genai.Client:
     # import time if no key were set yet (e.g. while only testing the
     # non-chat endpoints locally).
     if _clients[index] is None:
-        _clients[index] = genai.Client(api_key=GEMINI_API_KEYS[index])
+        _clients[index] = genai.Client(
+            api_key=GEMINI_API_KEYS[index],
+            http_options=types.HttpOptions(timeout=int(GEMINI_CALL_TIMEOUT * 1000)),
+        )
     return _clients[index]
 
 
@@ -40,7 +60,15 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     return "RESOURCE_EXHAUSTED" in text or "429" in text
 
 
-def _generate_content(contents: list, config: "types.GenerateContentConfig"):
+def _should_try_next(exc: Exception) -> bool:
+    """Rate limits, timeouts and overloaded models can all succeed on
+    another key or model. Anything else is a real error."""
+    if _is_rate_limit_error(exc) or isinstance(exc, httpx.TimeoutException):
+        return True
+    return getattr(exc, "code", None) in (503, 504)
+
+
+def _generate_content(contents: list, config: "types.GenerateContentConfig", deadline: float):
     """Calls Gemini, transparently falling back across (model, key) combos
     on a rate-limit error before giving up — all keys are tried on the
     preferred model first, and only once every key is exhausted on it does
@@ -60,6 +88,8 @@ def _generate_content(contents: list, config: "types.GenerateContentConfig"):
         model_name = _MODELS[model_index]
         for key_attempt in range(len(GEMINI_API_KEYS)):
             key_index = (_current_key_index + key_attempt) % len(GEMINI_API_KEYS)
+            if time.monotonic() >= deadline:
+                raise AgentTimeout() from last_exc
             try:
                 response = _get_client(key_index).models.generate_content(
                     model=model_name, contents=contents, config=config
@@ -68,8 +98,11 @@ def _generate_content(contents: list, config: "types.GenerateContentConfig"):
                 _current_model_index = model_index
                 return response
             except Exception as exc:
-                if not _is_rate_limit_error(exc):
+                if not _should_try_next(exc):
                     raise
+                logger.warning(
+                    "Gemini call failed on model=%s key #%d: %s", model_name, key_index + 1, type(exc).__name__
+                )
                 last_exc = exc
                 continue
     raise last_exc
@@ -118,8 +151,9 @@ def run_agent(account_id: str, messages: list, user_text: str) -> dict:
         tools=[_TOOL],
     )
 
+    deadline = time.monotonic() + CHAT_TOTAL_TIMEOUT
     for _ in range(_MAX_TOOL_ITERATIONS):
-        response = _generate_content(messages, config)
+        response = _generate_content(messages, config, deadline)
         candidate = response.candidates[0]
         messages.append(candidate.content)
 

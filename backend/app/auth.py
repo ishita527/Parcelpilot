@@ -1,7 +1,7 @@
 """Mock customer authentication.
 
 There's no real password/identity check here (out of scope for the
-assessment), but the *session token* itself is a genuine HMAC-signed,
+demo), but the *session token* itself is a genuine HMAC-signed,
 tamper-evident credential: once issued for an account_id, the tool layer
 trusts only the account_id embedded in a verified token, never a client-
 supplied account_id in the request body. That's the actual access-control
