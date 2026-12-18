@@ -61,12 +61,15 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     return "RESOURCE_EXHAUSTED" in text or "429" in text
 
 
+def _is_timeout_error(exc: Exception) -> bool:
+    """Gemini can report a slow call as its own 504 before our client gives up."""
+    return isinstance(exc, httpx.TimeoutException) or getattr(exc, "code", None) == 504
+
+
 def _should_try_next(exc: Exception) -> bool:
     """Rate limits, timeouts and overloaded models can all succeed on
     another key or model. Anything else is a real error."""
-    if _is_rate_limit_error(exc) or isinstance(exc, httpx.TimeoutException):
-        return True
-    return getattr(exc, "code", None) in (503, 504)
+    return _is_rate_limit_error(exc) or _is_timeout_error(exc) or getattr(exc, "code", None) == 503
 
 
 def _generate_content(contents: list, config: "types.GenerateContentConfig", deadline: float):
@@ -105,7 +108,7 @@ def _generate_content(contents: list, config: "types.GenerateContentConfig", dea
                     "Gemini call failed on model=%s key #%d: %s", model_name, key_index + 1, type(exc).__name__
                 )
                 last_exc = exc
-                if isinstance(exc, httpx.TimeoutException):
+                if _is_timeout_error(exc):
                     # A slow model is slow on every key, so move on to the
                     # next model while there is still time left.
                     break

@@ -4,7 +4,7 @@ import threading
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from google.genai import types
+from google.genai import errors, types
 
 from app import agent
 from app.auth import issue_token
@@ -57,12 +57,17 @@ def test_timeout_falls_back_to_next_model(gemini):
     assert res.json()["reply"] == "hello"
 
 
-def test_timeout_skips_the_other_keys_on_that_model(gemini, monkeypatch):
+def _gemini_504(model):
+    raise errors.ServerError(504, {"error": {"code": 504, "status": "DEADLINE_EXCEEDED", "message": "Deadline expired"}})
+
+
+@pytest.mark.parametrize("slow", [_time_out, _gemini_504])
+def test_timeout_skips_the_other_keys_on_that_model(gemini, monkeypatch, slow):
     calls = []
 
     def fn(model):
         calls.append(model)
-        return _time_out(model) if model == "primary" else _reply("hello")
+        return slow(model) if model == "primary" else _reply("hello")
 
     gemini(fn)
     monkeypatch.setattr(agent, "GEMINI_API_KEYS", ["k1", "k2", "k3"])

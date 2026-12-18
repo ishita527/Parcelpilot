@@ -2,11 +2,10 @@ import logging
 import threading
 import uuid
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.agent import AgentTimeout, run_agent
+from app.agent import AgentTimeout, _is_timeout_error, run_agent
 from app.auth import get_current_account_id
 
 logger = logging.getLogger("parcelpilot")
@@ -47,7 +46,7 @@ def chat(body: ChatRequest, account_id: str = Depends(get_current_account_id)):
             # Raise as an HTTPException so the response goes through
             # CORSMiddleware. A bare exception would lose its CORS headers.
             logger.exception("Agent call failed")
-            if isinstance(exc, (AgentTimeout, httpx.TimeoutException)):
+            if isinstance(exc, AgentTimeout) or _is_timeout_error(exc):
                 raise HTTPException(504, "The assistant took too long to answer. Please try again.") from exc
             if "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc):
                 raise HTTPException(
