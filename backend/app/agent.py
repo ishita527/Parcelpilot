@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 
 import httpx
@@ -104,7 +105,10 @@ def _generate_content(contents: list, config: "types.GenerateContentConfig", dea
                     "Gemini call failed on model=%s key #%d: %s", model_name, key_index + 1, type(exc).__name__
                 )
                 last_exc = exc
-                continue
+                if isinstance(exc, httpx.TimeoutException):
+                    # A slow model is slow on every key, so move on to the
+                    # next model while there is still time left.
+                    break
     raise last_exc
 
 
@@ -114,6 +118,34 @@ _TOOL = types.Tool(function_declarations=[
 ])
 
 _MAX_TOOL_ITERATIONS = 6
+
+# Amounts written as "INR 300", "Rs. 300", "\u20b9300", "300 INR" or "300 rupees".
+_MONEY_RE = re.compile(
+    r"(?:\bINR|\bRs\.?|\u20b9)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:INR\b|rupees\b)", re.IGNORECASE
+)
+_NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _to_number(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+def _has_unsupported_amount(reply: str, messages: list) -> bool:
+    """True if the reply states a rupee amount that no tool result (or user
+    message) in this conversation contains, i.e. the model made it up."""
+    amounts = {_to_number(a or b) for a, b in _MONEY_RE.findall(reply)} - {0.0}
+    if not amounts:
+        return False
+    known: set[float] = set()
+    for content in messages:
+        if content.role != "user":
+            continue
+        for part in content.parts or []:
+            source = part.text or ""
+            if part.function_response is not None:
+                source = json.dumps(part.function_response.response, default=str)
+            known.update(_to_number(n) for n in _NUMBER_RE.findall(source))
+    return not amounts <= known
 
 _TOOL_LABELS = {
     "search_documents": "Searched policies & agreements",
@@ -151,15 +183,39 @@ def run_agent(account_id: str, messages: list, user_text: str) -> dict:
         tools=[_TOOL],
     )
 
+    calculator_config = config.model_copy(update={
+        "tool_config": types.ToolConfig(
+            function_calling_config=types.FunctionCallingConfig(
+                mode="ANY", allowed_function_names=["calculate_cancellation_or_credit"]
+            )
+        )
+    })
+    force_calculator = False
+    already_forced = False
+
     deadline = time.monotonic() + CHAT_TOTAL_TIMEOUT
     for _ in range(_MAX_TOOL_ITERATIONS):
-        response = _generate_content(messages, config, deadline)
+        response = _generate_content(messages, calculator_config if force_calculator else config, deadline)
+        force_calculator = False
         candidate = response.candidates[0]
         messages.append(candidate.content)
 
         function_calls = [p.function_call for p in candidate.content.parts if p.function_call is not None]
         if not function_calls:
             final_text = "".join(p.text or "" for p in candidate.content.parts if p.text is not None)
+            if _has_unsupported_amount(final_text, messages):
+                # Throw the draft away so the made-up number never reaches the
+                # customer or the history, and make the model calculate it.
+                messages.pop()
+                logger.warning("Dropped a reply with an amount no tool returned")
+                if not already_forced:
+                    force_calculator = already_forced = True
+                    continue
+                final_text = (
+                    "I couldn't confirm the exact amount for this, so I don't want to guess. "
+                    "Would you like me to prepare a request for the support team to check it?"
+                )
+                messages.append(types.Content(role="model", parts=[types.Part.from_text(text=final_text)]))
             return {"reply": final_text, "steps": steps}
 
         response_parts = []

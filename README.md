@@ -222,4 +222,4 @@ trusted, not just one that resolves a lot of tickets.
 ## Tools used
 
 Built with the help of Claude Code. The chatbot itself runs on Google Gemini
-(`gemini-3.6-flash` by default, via `google-genai`).
+(`gemini-flash-lite-latest` by default, via `google-genai`).

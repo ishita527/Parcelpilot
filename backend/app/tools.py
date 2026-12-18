@@ -138,6 +138,12 @@ def _clean_record(record: dict) -> dict:
 
 
 def dispatch(tool_name: str, tool_input: dict, account_id: str) -> dict:
+    # The model sometimes leaves out a required argument. Report it back so it
+    # can correct the call, instead of crashing the whole chat turn.
+    schema = next((t["parameters"] for t in TOOLS if t["name"] == tool_name), {})
+    missing = [name for name in schema.get("required", []) if not tool_input.get(name)]
+    if missing:
+        return {"error": f"Missing required argument(s): {', '.join(missing)}. Call the tool again with them."}
     if tool_name == "search_documents":
         return _search_documents(tool_input, account_id)
     if tool_name == "query_account_data":

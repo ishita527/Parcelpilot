@@ -10,6 +10,7 @@ from app import agent
 from app.auth import issue_token
 from app.main import app
 from app.routers import chat
+from app.tools import dispatch
 
 client = TestClient(app)
 
@@ -54,6 +55,24 @@ def test_timeout_falls_back_to_next_model(gemini):
     res = _post()
     assert res.status_code == 200
     assert res.json()["reply"] == "hello"
+
+
+def test_timeout_skips_the_other_keys_on_that_model(gemini, monkeypatch):
+    calls = []
+
+    def fn(model):
+        calls.append(model)
+        return _time_out(model) if model == "primary" else _reply("hello")
+
+    gemini(fn)
+    monkeypatch.setattr(agent, "GEMINI_API_KEYS", ["k1", "k2", "k3"])
+    assert _post().status_code == 200
+    assert calls == ["primary", "fallback"]
+
+
+def test_missing_tool_argument_is_reported_not_raised():
+    result = dispatch("create_escalation", {"kind": "escalation", "reason": "x"}, "ACCT-001")
+    assert "proposed_action" in result["error"]
 
 
 def test_all_models_timing_out_returns_504_and_clean_history(gemini):
